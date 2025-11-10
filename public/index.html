@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Universal Proxy</title>
+<style>
+body { font-family: sans-serif; margin: 2rem; }
+#result { margin-top: 1rem; white-space: pre-wrap; word-wrap: break-word; }
+img { max-width: 400px; margin-top: 1rem; display:block; }
+</style>
+</head>
+<body>
+<h1>Universal Proxy</h1>
+
+<label for="methodSelect">HTTP Method:</label>
+<select id="methodSelect">
+  <option value="POST">POST</option>
+  <option value="GET">GET</option>
+  <option value="PUT">PUT</option>
+  <option value="DELETE">DELETE</option>
+</select>
+
+<br><br>
+
+<label for="urlInput">API URL:</label>
+<input type="text" id="urlInput" placeholder="Enter API URL" style="width: 400px;">
+
+<br><br>
+
+<label for="headersInput">Headers (JSON):</label>
+<textarea id="headersInput" placeholder='{\"Authorization\":\"Bearer ...\"}' rows="3" style="width:400px;"></textarea>
+
+<br><br>
+
+<label for="bodyInput">Body (JSON):</label>
+<textarea id="bodyInput" placeholder='{\"key\":\"value\"}' rows="4" style="width:400px;"></textarea>
+
+<br><br>
+
+<button id="sendBtn">Send Request</button>
+
+<pre id="result"></pre>
+<img id="preview" src="" alt="Preview" style="display:none;">
+
+<script>
+const sendBtn = document.getElementById("sendBtn");
+const urlInput = document.getElementById("urlInput");
+const headersInput = document.getElementById("headersInput");
+const bodyInput = document.getElementById("bodyInput");
+const methodSelect = document.getElementById("methodSelect");
+const resultDiv = document.getElementById("result");
+const previewImg = document.getElementById("preview");
+
+sendBtn.addEventListener("click", async () => {
+  const url = urlInput.value.trim();
+  const method = methodSelect.value;
+
+  let headers, body;
+
+  try { headers = headersInput.value ? JSON.parse(headersInput.value) : {}; }
+  catch { alert("Invalid JSON in headers!"); return; }
+
+  try { body = bodyInput.value ? JSON.parse(bodyInput.value) : undefined; }
+  catch { alert("Invalid JSON in body!"); return; }
+
+  if (!url) { alert("Please enter an URL!"); return; }
+
+  resultDiv.textContent = "Sending request...";
+  previewImg.style.display = "none";
+
+  try {
+    const response = await fetch("/api/proxy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, method, headers, body })
+    });
+
+    const text = await response.text();
+    try { 
+      const json = JSON.parse(text); 
+      resultDiv.textContent = JSON.stringify(json, null, 2);
+
+      if (json.url && (json.url.endsWith(".png") || json.url.endsWith(".jpg") || json.url.endsWith(".jpeg") || json.url.endsWith(".gif"))) {
+        previewImg.src = json.url;
+        previewImg.style.display = "block";
+      }
+
+    } catch { resultDiv.textContent = text; }
+
+  } catch (err) {
+    resultDiv.textContent = "Error: " + err.message;
+  }
+});
+</script>
+</body>
+</html>
